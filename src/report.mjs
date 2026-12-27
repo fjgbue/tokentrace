@@ -1,7 +1,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildRunWarnings } from './analysis.mjs';
-import { escapeHtml, readJson } from './util.mjs';
+import { clipTail, escapeHtml, readJson } from './util.mjs';
+
+// The HTML report shows the most recent part of long texts; the full files sit next to it.
+// Without a cap a multi-day session (100+ MB) exhausts Node's heap in the Stop hook.
+const REPORT_TEXT_LIMIT = 2_000_000;
+const REPORT_EVENT_LIMIT = 5_000;
 
 export function renderSummaryMarkdown(run) {
   const usage = run.usage || {};
@@ -136,13 +141,13 @@ export function renderHtmlReport(run, transcript = '', patch = '', events = []) 
     <pre><code>${escapeHtml(run.command.join(' '))}</code></pre>
 
     <h2>Transcript</h2>
-    <pre><code>${escapeHtml(transcript || '(empty)')}</code></pre>
+    <pre><code>${escapeHtml(clipTail(transcript, REPORT_TEXT_LIMIT, 'transcript.txt') || '(empty)')}</code></pre>
 
     <h2>Diff</h2>
-    <pre><code>${escapeHtml(patch || '(no git diff captured)')}</code></pre>
+    <pre><code>${escapeHtml(clipTail(patch, REPORT_TEXT_LIMIT, 'diff.patch') || '(no git diff captured)')}</code></pre>
 
     <h2>Events</h2>
-    <pre><code>${escapeHtml(eventLines.join('\n') || '(no events)')}</code></pre>
+    <pre><code>${escapeHtml(clipTail(eventLines.slice(-REPORT_EVENT_LIMIT).join('\n'), REPORT_TEXT_LIMIT, 'events.jsonl') || '(no events)')}</code></pre>
   </main>
 </body>
 </html>

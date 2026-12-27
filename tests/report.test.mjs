@@ -72,3 +72,12 @@ test('regenerateReport writes summary and html files', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('escapeHtml escapes in one pass and clipTail keeps the tail with a note', async () => {
+  const { escapeHtml, clipTail } = await import('../src/util.mjs');
+  assert.equal(escapeHtml(`<a href="x">&'</a>`), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
+  assert.equal(clipTail('short', 10, 'f.txt'), 'short');
+  const clipped = clipTail('0123456789', 4, 'f.txt');
+  assert.ok(clipped.endsWith('\n6789'));
+  assert.match(clipped, /^\[6 earlier characters not shown here; full text in f\.txt\]/);
+});

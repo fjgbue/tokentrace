@@ -23,13 +23,21 @@ export async function writeJson(path, value) {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+// One pass, so a large input is copied once instead of once per character class.
 export function escapeHtml(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+  return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
+}
+
+// Keep the last `max` characters of a long text for display, with a note saying how much was left out.
+export function clipTail(text, max, fullName) {
+  const value = String(text ?? '');
+  if (value.length <= max) {
+    return value;
+  }
+  const omitted = value.length - max;
+  return `[${omitted.toLocaleString('en-US')} earlier characters not shown here; full text in ${fullName}]\n${value.slice(-max)}`;
 }
 
 export function detectAgent(command, requested = 'auto') {

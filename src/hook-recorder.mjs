@@ -16,13 +16,24 @@ function accountFingerprint() {
   return key.slice(0, 12);
 }
 
+function* iterateLines(text) {
+  let start = 0;
+  while (start <= text.length) {
+    let end = text.indexOf('\n', start);
+    if (end === -1) end = text.length;
+    const line = text.slice(start, end);
+    yield line.endsWith('\r') ? line.slice(0, -1) : line;
+    start = end + 1;
+  }
+}
+
 export async function recordFromHook({ sessionId, transcriptPath, fallbackCwd }) {
   const [transcriptRaw, pricingDb] = await Promise.all([
     readFile(transcriptPath, 'utf8'),
     loadPricingDb(),
   ]);
-  const lines = transcriptRaw.split(/\r?\n/);
-  const extracted = extractFromTranscript(lines);
+  // Walk the lines lazily: splitting a 100+ MB session into one array doubles the memory the hook needs.
+  const extracted = extractFromTranscript(iterateLines(transcriptRaw));
 
   const resolvedCwd = resolve(extracted.cwd ?? fallbackCwd ?? process.cwd());
   const runDir = join(homedir(), '.tokentrace', 'runs', sessionId);
@@ -72,7 +83,7 @@ export async function recordFromHook({ sessionId, transcriptPath, fallbackCwd })
     }
   };
 
-  const writer = new EventWriter(join(runDir, 'events.jsonl'));
+  const writer = new EventWriter(join(runDir, 'events.jsonl'), { mode: 'replace' });
   await writer.write('run.started', { id: sessionId, source: 'hook', cwd: resolvedCwd });
   if (extracted.usage) {
     await writer.write('usage.tokens', extracted.usage);

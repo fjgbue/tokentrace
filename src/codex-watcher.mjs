@@ -109,7 +109,7 @@ async function recordCodexDesktopSession(session) {
     },
   };
 
-  const writer = new EventWriter(join(runDir, 'events.jsonl'));
+  const writer = new EventWriter(join(runDir, 'events.jsonl'), { mode: 'replace' });
   await writer.write('run.started', { id: runId, source: 'codex-desktop', cwd });
   if (usage) await writer.write('usage.tokens', usage);
   await writer.write('run.completed', { source: 'codex-desktop' });
